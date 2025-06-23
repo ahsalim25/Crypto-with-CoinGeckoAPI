@@ -1,1 +1,14 @@
+#For the API
+fastapi
+uvicorn
+pandas
+httpx
+datetime
+psycopg2
+pycoingecko
+requests
+sqlalchemy
+passlib.context
 
+#For Testing
+pytest
