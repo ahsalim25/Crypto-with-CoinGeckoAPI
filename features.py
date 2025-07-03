@@ -3,6 +3,7 @@ from sqlalchemy import create_engine
 from datetime import datetime
 import os
 from db_config import engine  # Import shared engine
+from pydantic import BaseModel
 
 # --- Database connection ---
 DB_URL = os.getenv("DATABASE_URL", "postgresql+psycopg2://admin:demo@localhost:5432/opa_project")
