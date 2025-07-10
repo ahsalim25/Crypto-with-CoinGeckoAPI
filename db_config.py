@@ -1,9 +1,16 @@
 #Defines Communication with the Database
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
+import os
 
-DATABASE_URL = "postgresql+psycopg2://admin:demo@localhost:5432/opa_project"
+env_url = os.getenv("DATABASE_URL")
 
+if env_url:
+    DATABASE_URL = env_url
+else:
+    # this is extra in case runnning it locally and not inside the container
+    DATABASE_URL = "postgresql+psycopg2://daniel:daniel@localhost:5432/opa_project"
+    
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()

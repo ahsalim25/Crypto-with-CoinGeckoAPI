@@ -10,10 +10,10 @@ from auth import auth_router
 import joblib
 
 # --- Load models once at startup ---
-btc_regressor = joblib.load("btc_regressor.pkl")
-eth_regressor = joblib.load("eth_regressor.pkl")
-btc_classifier = joblib.load("btc_classifier.pkl")
-eth_classifier = joblib.load("eth_classifier.pkl")
+btc_regressor = joblib.load("pkl/btc_regressor.pkl")
+eth_regressor = joblib.load("pkl/eth_regressor.pkl")
+btc_classifier = joblib.load("pkl/btc_classifier.pkl")
+eth_classifier = joblib.load("pkl/eth_classifier.pkl")
 
 # --- Initialize FastAPI app ---
 app = FastAPI(title="Crypto Streaming & ML API 🚀")
