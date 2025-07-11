@@ -37,5 +37,20 @@ services:
       - postgres
     command: python -u streaming_data_fetcher.py
 
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8501:8501"
+    volumes:
+      - .:/app
+    container_name: opa_dashboard
+    command: streamlit run live_dashboard.py --server.port=8501 --server.address=0.0.0.0
+    depends_on:
+      - api
+      - postgres
+      - streamer
+      
 volumes:
   pgdata:
