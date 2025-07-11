@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: opa_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: daniel
+      POSTGRES_PASSWORD: daniel
+      POSTGRES_DB: opa_project
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: opa_api
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://daniel:daniel@postgres:5432/opa_project
+    depends_on:
+      - postgres
+    
+  streamer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: opa_streamer
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://daniel:daniel@postgres:5432/opa_project
+    depends_on:
+      - postgres
+    command: python -u streaming_data_fetcher.py
+
+volumes:
+  pgdata:
