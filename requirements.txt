@@ -26,3 +26,6 @@ pytest==8.2.1
 
 # --- Optional: if using dotenv for config ---
 python-dotenv==1.0.1
+
+streamlit
+
