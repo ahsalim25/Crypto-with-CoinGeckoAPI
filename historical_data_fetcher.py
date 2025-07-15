@@ -2,7 +2,7 @@ from pycoingecko import CoinGeckoAPI
 import pandas as pd
 from datetime import datetime
 from sqlalchemy.orm import Session
-from db_config import SessionLocal
+from db_config import SessionLocal, Base, engine
 from models import HistoricalData
 import os
 
@@ -22,6 +22,7 @@ cg = CoinGeckoAPI()
 # --- HELPER FUNCTIONS ---
 
 def fetch_historical_data(coin_id, symbol):
+    data = []
     start_ts = int(datetime.strptime(start_date, "%Y-%m-%d").timestamp())
     end_ts = int(datetime.strptime(end_date, "%Y-%m-%d").timestamp())
 
@@ -33,11 +34,18 @@ def fetch_historical_data(coin_id, symbol):
         to_timestamp=end_ts
     )
 
-    df = pd.DataFrame(result["prices"], columns=["timestamp", "price_usd"])
-    df["market_cap"] = [m[1] for m in result["market_caps"]]
-    df["volume"] = [v[1] for v in result["total_volumes"]]
-    df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+    # df = pd.DataFrame(result["prices"], columns=["timestamp", "price_usd"])
+    # df["market_cap"] = [m[1] for m in result["market_caps"]]
+    # df["volume"] = [v[1] for v in result["total_volumes"]]
+    # df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+    # df["coin_id"] = symbol
+    for (ts, price), (_, mcap), (_, vol) in zip(result['prices'], result['market_caps'], result['total_volumes']):
+        data.append([ts, price, mcap, vol])
+
+    df = pd.DataFrame(data, columns=["timestamp", "price_usd", "market_cap", "volume"])
     df["coin_id"] = symbol
+    df["timestamp"] = pd.to_datetime(df["timestamp"], unit='ms')
+    #df["date"] = pd.to_datetime(df["timestamp"], unit="ms")
 
     return df
 
@@ -58,6 +66,8 @@ def store_data_in_db(df: pd.DataFrame, db: Session):
     print(f"✅ Inserted {len(records)} records into the database.")
 
 # --- MAIN SCRIPT ---
+
+Base.metadata.create_all(engine)
 
 if __name__ == "__main__":
     all_dataframes = []
