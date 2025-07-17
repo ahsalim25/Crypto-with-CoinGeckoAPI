@@ -1,7 +1,6 @@
 services:
   postgres:
     image: postgres:16
-    container_name: opa_postgres
     restart: always
     environment:
       POSTGRES_USER: daniel
@@ -11,46 +10,70 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-  
+    networks:
+        - opa_backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U daniel"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      
   api:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: opa_api
     restart: always
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql+psycopg2://daniel:daniel@postgres:5432/opa_project
+      DATABASE_URL: postgresql+psycopg2://daniel:daniel@postgres:5432/opa_project
     depends_on:
-      - postgres
-    
+        postgres:
+            condition: service_healthy
+    networks:
+        - opa_backend
+    volumes:
+        - ./pkl:/app/pkl
+        
   streamer:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: opa_streamer
     restart: always
-    environment:
-      - DATABASE_URL=postgresql+psycopg2://daniel:daniel@postgres:5432/opa_project
-    depends_on:
-      - postgres
     command: python -u streaming_data_fetcher.py
-
+    environment:
+      DATABASE_URL: postgresql+psycopg2://daniel:daniel@postgres:5432/opa_project
+    networks:
+        - opa_backend
+    depends_on:
+      postgres:
+        condition: service_healthy
   dashboard:
     build:
-      context: .
-      dockerfile: Dockerfile
+        context: .
+        dockerfile: Dockerfile
     ports:
-      - "8501:8501"
+        - "8501:8501"
     volumes:
-      - .:/app
-    container_name: opa_dashboard
-    command: streamlit run live_dashboard.py --server.port=8501 --server.address=0.0.0.0
+        - .:/app
+    command: >
+        bash -c "
+        streamlit run live_dashboard.py --server.port=8501 --server.address=0.0.0.0 &
+        python -u health_check.py
+        "
+    environment:
+        API_HOST: api
     depends_on:
-      - api
-      - postgres
-      - streamer
-      
+        - api
+        - postgres
+        - streamer
+    networks:
+        - opa_backend
+
+
 volumes:
   pgdata:
+
+networks:
+  opa_backend:
+    name: opa_backend

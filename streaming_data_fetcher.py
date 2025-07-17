@@ -1,73 +1,106 @@
 import time
-from datetime import datetime
-import requests
+time.sleep(10)  # Waits 10 seconds for Postgres to be ready
+
+from datetime import datetime, timezone
+import pandas as pd
 from sqlalchemy.orm import Session
 from db_config import SessionLocal
 from models import StreamingData
-import pandas as pd
+from pycoingecko import CoinGeckoAPI
+from sqlalchemy.exc import IntegrityError
 
-# --- SETTINGS ---
-# symbols = {
-#     "TRUMPUSDT": "official-trump",
-#     "BTCUSDT": "bitcoin",
-#     "ETHUSDT": "ethereum"
-# }
+print("🎬 Starting fetcher script (streaming_data_fetcher.py)")
+
+# --- CONFIGURATION ---
+poll_interval_seconds = 60  # polling interval in seconds
 coins = {
-    "official-trump":"TRUMPUSDT" ,
-    "bitcoin":"BTCUSDT" ,
-    "ethereum":"ETHUSDT" 
+    "TRUMPUSDT": "official-trump",
+    "BTCUSDT": "bitcoin",
+    "ETHUSDT": "ethereum"
 }
-poll_interval_seconds = 60  # Interval Adjust as needed
 
-# --- COINGECKO LIVE PRICE ENDPOINT ---
-def fetch_current_price():
+# --- Price Tracker for Change Detection ---
+last_prices = {}
+cg = CoinGeckoAPI()
 
-    url = "https://api.coingecko.com/api/v3/simple/price"
-    params = {
-        "ids": ",".join(coins.keys()),
-        "vs_currencies": "usd", 
-        "include_market_cap": "true",
-        "include_24hr_vol": "true",
-    }
+# --- CoinGecko Fetcher (matches historical logic) ---
+def fetch_current_prices():
     try:
-        # response = requests.get(url, params=params)
-        # response.raise_for_status()
-        # return response.json()[coin_id]["usd"]
-        response = requests.get(url, params=params)
-        data = response.json()
-        df_p = pd.DataFrame(data).transpose().reset_index(names="coin_api_id")
-        df_p["timestamp"] = pd.to_datetime(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-        df_p["coin_id"] = df_p["coin_api_id"].map(coins)
-        #df_p.reset_index(drop=True, inplace=True)
-        df_p = df_p.drop("coin_api_id", axis=1)
-        df_p.rename(columns={"usd": "price_usd",  'usd_market_cap':'market_cap', 'usd_24h_vol':"volume"}, inplace=True)
-        return df_p
-    
+        timestamp_now = int(datetime.utcnow().timestamp())
+        timestamp_past = timestamp_now - 600  # last 10 minutes
+
+        records = []
+
+        for internal_symbol, cg_id in coins.items():
+            print(f"🔎 Fetching {internal_symbol} from CoinGecko ID '{cg_id}'")
+
+            result = cg.get_coin_market_chart_range_by_id(
+                id=cg_id,
+                vs_currency="usd",
+                from_timestamp=timestamp_past,
+                to_timestamp=timestamp_now
+            )
+
+            for (ts, price), (_, mcap), (_, vol) in zip(
+                result["prices"], result["market_caps"], result["total_volumes"]
+            ):
+                records.append({
+                    "timestamp": pd.to_datetime(ts, unit="ms"),
+                    "coin_id": internal_symbol,
+                    "price_usd": price,
+                    "market_cap": mcap,
+                    "volume": vol
+                })
+
+        df = pd.DataFrame(records)
+        return df.dropna(subset=["price_usd", "market_cap", "volume"])
+
     except Exception as e:
-        print(f"⚠️ Error fetching data: {e}")
+        print(f"⚠️ Fetch error: {e}")
         return None
 
-# --- MAIN LOOP ---
+# --- Streaming Logic ---
 def stream_data():
-    print("🚀 Starting crypto data stream...")
-    while True:
-        timestamp = datetime.utcnow()
+    print("📡 stream engine engaged...\n")
 
+    while True:
         db: Session = SessionLocal()
         try:
-            price = fetch_current_price()
-            if price is not None:
-                for _, row in price.iterrows():
-                    entry = StreamingData(
-                        timestamp=row["timestamp"],
-                        coin_id=row["coin_id"],
-                        price_usd=row["price_usd"],
-                        market_cap=row["market_cap"],
-                        volume=row["volume"]
+            df = fetch_current_prices()
+            if df is not None:
+                inserted = 0
+                for _, row in df.iterrows():
+                    coin = row["coin_id"]
+                    price = row["price_usd"]
+
+                    if coin not in last_prices or price != last_prices[coin]:
+                        entry = StreamingData(
+                            timestamp=row["timestamp"],
+                            coin_id=coin,
+                            price_usd=price,
+                            market_cap=row["market_cap"],
+                            volume=row["volume"]
                         )
-                    db.add(entry)
-                #print(f"✅ {symbol} at {timestamp}: ${price}")
-            db.commit()
+                        try:
+                            db.add(entry)
+                            db.commit()
+                        except IntegrityError:
+                            db.rollback()
+                            print(f"🔁 Duplicate entry skipped for {coin} @ {row['timestamp']}")
+                        last_prices[coin] = price
+                        print(f"✅ {coin} updated: ${round(price, 4)}")
+                        inserted += 1
+                    else:
+                        print(f"⏸️ {coin} unchanged: ${round(price, 4)}")
+
+                if inserted > 0:
+                    db.commit()
+                    with open("fetched.ok", "w") as f:
+                        f.write(datetime.now(timezone.utc).isoformat())
+                    print(f"🕒 fetched.ok updated — {inserted} entries saved\n")
+                else:
+                    db.rollback()
+                    print("⏳ No new data. DB untouched.\n")
         except Exception as e:
             print(f"💥 DB error: {e}")
             db.rollback()
@@ -75,6 +108,7 @@ def stream_data():
             db.close()
 
         time.sleep(poll_interval_seconds)
-
+        
 if __name__ == "__main__":
+    print("🚀 Streaming script starting now...")
     stream_data()

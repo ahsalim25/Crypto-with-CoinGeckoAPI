@@ -1,59 +1,83 @@
+import pandas as pd
 import joblib
-from sklearn.linear_model import LinearRegression
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import mean_squared_error, accuracy_score
-from sklearn.model_selection import train_test_split
+from sqlalchemy import create_engine
+from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import mean_squared_error, r2_score, accuracy_score
+from db_config import DATABASE_URL as DB_URL
 
-from features import load_historical_data, engineer_features
+# Coins and expected feature names
+coins = {
+    "BTC": ["BTC_volume_ma_3", "BTC_cap_vol_ratio", "BTC_price_lag_1"],
+    "ETH": ["ETH_volume_ma_3", "ETH_cap_vol_ratio", "ETH_price_lag_1"],
+    "TRUMP": ["TRUMP_volume_ma_3", "TRUMP_cap_vol_ratio", "TRUMP_price_lag_1"]
+}
 
-# --- LOAD FEATURES ---
-df_raw = load_historical_data()
-df_feat = engineer_features(df_raw)
+engine = create_engine(DB_URL)
 
-# --- MODEL: BTC Price Regression ---
-X_btc_reg = df_feat[['TRUMP_return', 'TRUMP_volatility']]
-y_btc_reg = df_feat['BTC_next_day']
+def load_and_prepare_data(symbol: str):
+    coin_id = symbol + "USDT"
+    with engine.connect() as conn:
+        df = pd.read_sql(f"""
+            SELECT timestamp, price_usd, market_cap, volume
+            FROM historical_data
+            WHERE coin_id = '{coin_id}'
+            ORDER BY timestamp ASC
+        """, conn)
 
-X_train, X_test, y_train, y_test = train_test_split(X_btc_reg, y_btc_reg, test_size=0.2, shuffle=False)
+    # Feature engineering
+    df["price_lag_1"] = df["price_usd"].shift(1)
+    df["volume_ma_3"] = df["volume"].rolling(3).mean()
+    df["cap_vol_ratio"] = df["market_cap"] / df["volume"]
+    df["next_day_price"] = df["price_usd"].shift(-1)
+    df["direction"] = (df["price_usd"].shift(-1) > df["price_usd"]).astype(int)
+    df.dropna(inplace=True)
 
-model_btc = LinearRegression()
-model_btc.fit(X_train, y_train)
-y_pred = model_btc.predict(X_test)
-mse = mean_squared_error(y_test, y_pred)
-print(f"📈 BTC Next-Day Price MSE: {mse:.4f}")
-joblib.dump(model_btc, "btc_regressor.pkl")
+    # Build features with proper names
+    features = {
+        f"{symbol}_volume_ma_3": df["volume_ma_3"],
+        f"{symbol}_cap_vol_ratio": df["cap_vol_ratio"],
+        f"{symbol}_price_lag_1": df["price_lag_1"]
+    }
 
-# --- MODEL: ETH Price Regression ---
-y_eth_reg = df_feat['ETH_next_day']
-X_train, X_test, y_train, y_test = train_test_split(X_btc_reg, y_eth_reg, test_size=0.2, shuffle=False)
+    X = pd.DataFrame(features)
+    y_reg = df["next_day_price"]
+    y_clf = df["direction"]
 
-model_eth = LinearRegression()
-model_eth.fit(X_train, y_train)
-y_pred = model_eth.predict(X_test)
-mse = mean_squared_error(y_test, y_pred)
-print(f"📈 ETH Next-Day Price MSE: {mse:.4f}")
-joblib.dump(model_eth, "eth_regressor.pkl")
+    return X, y_reg, y_clf
 
-# --- MODEL: BTC Direction Classification ---
-y_btc_class = df_feat['BTC_direction']
-X_train, X_test, y_train, y_test = train_test_split(X_btc_reg, y_btc_class, test_size=0.2, shuffle=False)
+def train_and_save_models(symbol: str, X, y_reg, y_clf):
+    if len(X) < 3:
+        print(f"❌ {symbol}: Not enough samples ({len(X)})")
+        return
 
-clf_btc = RandomForestClassifier()
-clf_btc.fit(X_train, y_train)
-y_pred = clf_btc.predict(X_test)
-acc = accuracy_score(y_test, y_pred)
-print(f"🔍 BTC Direction Accuracy: {acc:.2%}")
-joblib.dump(clf_btc, "btc_classifier.pkl")
+    # Scaler: fit and keep column names
+    scaler = StandardScaler()
+    X_scaled = pd.DataFrame(scaler.fit_transform(X), columns=X.columns)
+    joblib.dump(scaler, f"pkl/{symbol.lower()}_scaler.pkl")
+    print(f"💾 Saved {symbol} scaler")
 
-# --- MODEL: ETH Direction Classification ---
-y_eth_class = df_feat['ETH_direction']
-X_train, X_test, y_train, y_test = train_test_split(X_btc_reg, y_eth_class, test_size=0.2, shuffle=False)
+    # Regressor
+    reg = LinearRegression()
+    reg.fit(X_scaled, y_reg)
+    joblib.dump(reg, f"pkl/{symbol.lower()}_regressor.pkl")
+    print(f"📈 {symbol} Regression → R²: {r2_score(y_reg, reg.predict(X_scaled)):.3f}")
 
-clf_eth = RandomForestClassifier()
-clf_eth.fit(X_train, y_train)
-y_pred = clf_eth.predict(X_test)
-acc = accuracy_score(y_test, y_pred)
-print(f"🔍 ETH Direction Accuracy: {acc:.2%}")
-joblib.dump(clf_eth, "eth_classifier.pkl")
+    # Classifier
+    if y_clf.nunique() < 2:
+        print(f"⚠️ Skipped {symbol} classifier: only class {y_clf.unique()[0]}")
+    else:
+        clf = LogisticRegression()
+        clf.fit(X_scaled, y_clf)
+        joblib.dump(clf, f"pkl/{symbol.lower()}_classifier.pkl")
+        print(f"📊 {symbol} Classifier → Accuracy: {accuracy_score(y_clf, clf.predict(X_scaled))*100:.2f}%")
 
-print("✅ All models trained and saved successfully.")
+def main():
+    for symbol in coins:
+        X, y_reg, y_clf = load_and_prepare_data(symbol)
+        train_and_save_models(symbol, X, y_reg, y_clf)
+
+    print("\n✅ All models and scalers saved successfully to /pkl")
+
+if __name__ == "__main__":
+    main()
