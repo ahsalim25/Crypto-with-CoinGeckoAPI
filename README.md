@@ -121,14 +121,21 @@ FastAPI-powered interface for prediction, classification, user interaction, and 
 
 Six models trained for prediction and classification across BTC, ETH, and TRUMP. These models are loaded at startup and serve real-time inference through the API.
 
-| Model                | Algorithm             | Target                      | Description                                                                 |
-|----------------------|-----------------------|------------------------------|-----------------------------------------------------------------------------|
-| `btc_regressor`      | Linear Regression     | BTC price                   | Predicts future BTC price based on historical and market features.          |
-| `eth_regressor`      | Linear Regression     | ETH price                   | Forecasts ETH price using recent signals like volume and market cap.        |
-| `trump_regressor`    | Linear Regression     | TRUMP price                 | Models TRUMP price movement using trend and market inputs.                  |
-| `btc_classifier`     | Logistic Regression   | BTC trend classification    | Detects directional movement or volatility zones for BTC.                   |
-| `eth_classifier`     | Logistic Regression   | ETH trend classification    | Classifies ETH movement pattern using recent signal shifts.                 |
-| `trump_classifier`   | Random Forest         | TRUMP trend direction       | Evaluates up/down momentum based on TRUMP coin features.                    |
+## 🧠 Machine Learning Models
+
+This system deploys a hybrid suite of regression and classification models trained on engineered features derived from market cap, volume metrics, and recent pricing signals. 
+Each model is versioned, tracked, and exposed via a FastAPI backend with real-time inference.
+
+| Model              | Algorithm           | Target                     | Description |
+|--------------------|---------------------|----------------------------|-------------|
+| `btc_regressor`    | Linear Regression   | BTC price                  | Predicts future BTC price using historical price, volume trends, and cap/volume ratios. |
+| `eth_regressor`    | Linear Regression   | ETH price                  | Forecasts ETH price by analyzing recent volume averages, market cap dynamics, and lag features. |
+| `trump_regressor`  | Linear Regression   | TRUMP price                | Models TRUMP price trajectory using multi-day volume data, price lag, and cap-to-volume ratios. |
+| `btc_classifier`   | Logistic Regression | BTC trend classification   | Classifies BTC directional movement using engineered sentiment and volatility features. |
+| `eth_classifier`   | Logistic Regression | ETH trend classification   | Detects ETH trend zones using recent signal shifts and derived volume indicators. |
+| `trump_classifier` | Random Forest       | TRUMP trend direction      | Evaluates TRUMP coin momentum based on custom features and behavioral patterns. |
+
+
 
 > 📦 All models are pre-trained and loaded from `pkl/` at app startup using `joblib`.
 
