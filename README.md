@@ -1,53 +1,165 @@
-Project Name
-==============================
+# 🧠 Crypto Streaming & Machine Learning API
 
-This project is a starting Pack for MLOps projects based on the subject "movie_recommandation". It's not perfect so feel free to make some modifications on it.
+An intelligent FastAPI-powered backend that streams real-time crypto data, analyzes Trump-indexed assets, 
+calculates live return and volatility metrics, and serves machine learning predictions for BTC, ETH, and TRUMP — 
+complete with model versioning, authentication, interactive confidence tracking, 
+and a fully integrated dashboard for monitoring, manual control, and signal health.
 
-Project Organization
-------------
+---
 
-    ├── LICENSE
-    ├── README.md          <- The top-level README for developers using this project.
-    ├── data
-    │   ├── external       <- Data from third party sources.
-    │   ├── interim        <- Intermediate data that has been transformed.
-    │   ├── processed      <- The final, canonical data sets for modeling.
-    │   └── raw            <- The original, immutable data dump.
-    │
-    ├── logs               <- Logs from training and predicting
-    │
-    ├── models             <- Trained and serialized models, model predictions, or model summaries
-    │
-    ├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
-    │                         the creator's initials, and a short `-` delimited description, e.g.
-    │                         `1.0-jqp-initial-data-exploration`.
-    │
-    ├── references         <- Data dictionaries, manuals, and all other explanatory materials.
-    │
-    ├── reports            <- Generated analysis as HTML, PDF, LaTeX, etc.
-    │   └── figures        <- Generated graphics and figures to be used in reporting
-    │
-    ├── requirements.txt   <- The requirements file for reproducing the analysis environment, e.g.
-    │                         generated with `pip freeze > requirements.txt`
-    │
-    ├── src                <- Source code for use in this project.
-    │   ├── __init__.py    <- Makes src a Python module
-    │   │
-    │   ├── data           <- Scripts to download or generate data
-    │   │   └── make_dataset.py
-    │   │
-    │   ├── features       <- Scripts to turn raw data into features for modeling
-    │   │   └── build_features.py
-    │   │
-    │   ├── models         <- Scripts to train models and then use trained models to make
-    │   │   │                 predictions
-    │   │   ├── predict_model.py
-    │   │   └── train_model.py
-    │   │
-    │   ├── visualization  <- Scripts to create exploratory and results oriented visualizations
-    │   │   └── visualize.py
-    │   └── config         <- Describe the parameters used in train_model.py and predict_model.py
+## 🚀 Features
 
---------
+- 📡 Real-time data streaming (TRUMP, BTC, ETH)
+- 🤖 ML-powered next-day price and directional predictions
+- 🔁 `/predict/live` auto-uses latest TRUMP data from DB
+- 🔐 Secure user registration and login with hashed passwords
+- 🗃️ PostgreSQL backend with SQLAlchemy ORM
+- 🧪 Swagger UI for interactive API testing
+- 📊 Live interactive dashboard via Streamlit
 
-<p><small>Project based on the <a target="_blank" href="https://drivendata.github.io/cookiecutter-data-science/">cookiecutter data science project template</a>. #cookiecutterdatascience</small></p>
+---
+## ⚙️ Dashboard Features
+
+- **📥 Historical Data Fetching**
+  - Triggered via subprocess from `historical_data_fetcher.py`
+  - Fetches multi-coin historical market data from CoinGecko
+  - Stores results in both CSV (`historical_crypto_data.csv`) and PostgreSQL
+
+- **🧠 Model Training**
+  - Runs embedded training logic inside the dashboard
+  - Applies confidence scoring and stores trained outputs
+
+- **📈 Predictions & Confidence**
+  - Displays live predictions with confidence bars in the sidebar
+  - Visualizes system certainty per coin using real-time progress indicators
+
+- **🗂️ Status Monitoring**
+  - Tracks last successful historical data fetch
+  - Confirms DB connectivity and read/write permissions
+  - Sidebar shows fetch timestamp and freshness indicators
+
+- **🛠️ Manual Controls**
+  - Dedicated button panel for triggering key workflows:
+    - Historical fetch
+    - Model training
+    - Data resets (planned)
+
+---
+
+## 🐳 Architecture
+
+| Layer           | Component                                         |
+|---------------- |---------------------------------------------------|
+| Frontend        | Streamlit dashboard                               |
+| Fetch Engine    | `historical_data_fetcher.py` (subprocess trigger) |
+| API Source      | CoinGecko REST API                                |
+| Database        | PostgreSQL (via SQLAlchemy)                       |
+| Containerization| Docker                                            |
+| Communication   | Shared Docker network                             |
+
+---
+
+
+## 📦 Tech Stack
+
+- **Backend:**              FastAPI + Uvicorn
+- **Data + ML:**            pandas, scikit-learn, joblib
+- **Database:**             PostgreSQL + SQLAlchemy
+- **Security:**             passlib (bcrypt)
+- **Client Interface:**     Streamlit dashboard
+
+---
+## 🛠️ Setup Instructions
+
+## 1. Clone the Repository
+
+- git clone https://GITHUBNAME@github.com/DataScientest-Studio/apr25_bde_int_opa_team_b.git
+
+
+
+## 2. Run the docker-compose.yml
+- docker-compose up -d
+
+---
+## 🚀 Access Interfaces
+
+- Swagger API Docs: http://127.0.0.1:8000/docs
+
+- Crypto Dashboard: http://localhost:8501
+---
+
+## 🧩 API Endpoints Overview
+
+FastAPI-powered interface for prediction, classification, user interaction, and model diagnostics.
+
+| Endpoint                     | Method | Description                                                                 |
+|------------------------------|--------|-----------------------------------------------------------------------------|
+| `/`                          | GET    | Welcome message to verify server is online.                                 |
+| `/auth/register`             | POST   | Register a new user (`username`, `password`) via JSON payload.              |
+| `/auth/login`                | POST   | Authenticate user credentials and return access token.                      |
+| `/auth/validate`             | GET    | Validates session token and returns user information.                       |
+| `/crypto/{symbol}`           | GET    | Fetch latest price for `TRUMP`, `BTC`, or `ETH` from database.              |
+| `/predict`                   | POST   | Submit manual feature input for model-based price prediction.               |
+| `/predict/live`              | GET    | Auto-predict using latest TRUMP data (live inference).                      |
+| `/predict/btc`               | POST   | Predict BTC price using regression model.                                   |
+| `/predict/eth`               | POST   | Predict ETH price using regression model.                                   |
+| `/predict/trump`             | POST   | Predict TRUMP price via its regressor.                                      |
+| `/confidence/btc`            | POST   | Return BTC confidence score based on input features.                        |
+| `/confidence/eth`            | POST   | Return ETH confidence classification.                                       |
+| `/classify/trump`            | POST   | Classify TRUMP trend direction (Up/Down).                                   |
+| `/classify/btc`              | POST   | Classify BTC movement category.                                             |
+| `/classify/eth`              | POST   | Classify ETH trend pattern.                                                 |
+| `/status/models`             | GET    | View model metadata (version, availability, types).                         |
+| `/signal/latest`             | GET    | Get latest prediction + confidence scores across all assets.                |
+| `/metrics/volatility`        | GET    | Compute and return volatility metrics per coin.                             |
+| `/manual/update`             | POST   | Override latest prediction with manual input (admin-level).                 |
+
+> 📦 Responses are JSON-formatted. POST routes typically expect recent feature vectors as payload.
+
+
+## 🧠 Machine Learning Models Overview
+
+Six models trained for prediction and classification across BTC, ETH, and TRUMP. These models are loaded at startup and serve real-time inference through the API.
+
+| Model                | Algorithm             | Target                      | Description                                                                 |
+|----------------------|-----------------------|------------------------------|-----------------------------------------------------------------------------|
+| `btc_regressor`      | Linear Regression     | BTC price                   | Predicts future BTC price based on historical and market features.          |
+| `eth_regressor`      | Linear Regression     | ETH price                   | Forecasts ETH price using recent signals like volume and market cap.        |
+| `trump_regressor`    | Linear Regression     | TRUMP price                 | Models TRUMP price movement using trend and market inputs.                  |
+| `btc_classifier`     | Logistic Regression   | BTC trend classification    | Detects directional movement or volatility zones for BTC.                   |
+| `eth_classifier`     | Logistic Regression   | ETH trend classification    | Classifies ETH movement pattern using recent signal shifts.                 |
+| `trump_classifier`   | Random Forest         | TRUMP trend direction       | Evaluates up/down momentum based on TRUMP coin features.                    |
+
+> 📦 All models are pre-trained and loaded from `pkl/` at app startup using `joblib`.
+
+
+---
+
+## 🔍 Feature Inputs
+
+All models ingest a mix of engineered features:
+- 📊 `volume`, `market_cap`, `price_change`
+- ⏳ Lagged metrics from previous time windows
+- 🧮 Rolling averages & deltas
+- 🧠 Manual user-input features for ad hoc predictions
+
+---
+
+## 🧪 Training Details
+
+- All models trained on fetched historical data from CoinGecko (via the dashboard)
+- Split by time windows: train/test for validation
+- Models retrain on-demand via the dashboard "Train Models" button
+- Performance metrics logged during each run for future analysis (planned)
+
+---
+
+## 📈 Prediction Integration
+
+- Live predictions shown in the dashboard UI after training
+- Sidebar displays confidence bars for classification certainty
+- API routes support direct model calls (`/predict`, `/predict/live`)
+
+
+---
+
