@@ -117,10 +117,6 @@ FastAPI-powered interface for prediction, classification, user interaction, and 
 > 📦 Responses are JSON-formatted. POST routes typically expect recent feature vectors as payload.
 
 
-## 🧠 Machine Learning Models Overview
-
-Six models trained for prediction and classification across BTC, ETH, and TRUMP. These models are loaded at startup and serve real-time inference through the API.
-
 ## 🧠 Machine Learning Models
 
 This system deploys a hybrid suite of regression and classification models trained on engineered features derived from market cap, volume metrics, and recent pricing signals. 
