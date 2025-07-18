@@ -11,7 +11,7 @@ Confidence bars visualize model certainty in real time, allowing for rapid inter
 
 - 📡 Real-time data streaming (TRUMP, BTC, ETH)
 - 🤖 ML-powered next-day price and directional predictions
-- 🔁 `/predict/live` auto-uses latest TRUMP data from DB
+- 🔁 `/predict/live` auto-uses latest price data from DB
 - 🔐 Secure user registration and login with hashed passwords
 - 🗃️ PostgreSQL backend with SQLAlchemy ORM
 - 🧪 Swagger UI for interactive API testing
