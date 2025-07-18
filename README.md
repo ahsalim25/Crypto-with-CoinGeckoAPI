@@ -129,7 +129,7 @@ Each model is versioned, tracked, and exposed via a FastAPI backend with real-ti
 | `trump_regressor`  | Linear Regression   | TRUMP price                | Models TRUMP price trajectory using multi-day volume data, price lag, and cap-to-volume ratios. |
 | `btc_classifier`   | Logistic Regression | BTC trend classification   | Classifies BTC directional movement using engineered sentiment and volatility features. |
 | `eth_classifier`   | Logistic Regression | ETH trend classification   | Detects ETH trend zones using recent signal shifts and derived volume indicators. |
-| `trump_classifier` | Random Forest       | TRUMP trend direction      | Evaluates TRUMP coin momentum based on custom features and behavioral patterns. |
+| `trump_classifier` | Logistic Regression | TRUMP trend direction      | Evaluates TRUMP coin momentum based on custom features and behavioral patterns. |
 
 
 
