@@ -1,6 +1,6 @@
 # 🧠 Crypto Streaming & Machine Learning API
 
-An intelligent FastAPI-powered backend that streams real-time crypto data, tracks Trump-indexed assets, and dynamically engineers features from market cap, volume, and historical pricing. 
+An intelligent FastAPI-powered backend that streams real-time crypto data and dynamically engineers features from market cap, volume, and historical pricing. 
 It delivers live forecasts for BTC, ETH, and TRUMP through machine learning models — enhanced with direction classification, confidence scoring, versioning, and user authentication. 
 Paired with a fully integrated Streamlit dashboard for monitoring, manual control, and signal health.
 Confidence bars visualize model certainty in real time, allowing for rapid interpretation of directional strength and volatility.
