@@ -34,6 +34,20 @@ services:
         - opa_backend
     volumes:
         - ./pkl:/app/pkl
+
+  historical:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    command: python -u historical_data_fetcher.py
+    environment:
+      DATABASE_URL: postgresql+psycopg2://daniel:daniel@postgres:5432/opa_project
+    depends_on:
+      postgres:
+        condition: service_healthy
+      networks:
+        - opa_backend
         
   streamer:
     build:
