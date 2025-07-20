@@ -43,11 +43,11 @@ services:
     command: python -u historical_data_fetcher.py
     environment:
       DATABASE_URL: postgresql+psycopg2://daniel:daniel@postgres:5432/opa_project
+    networks:
+        - opa_backend
     depends_on:
       postgres:
         condition: service_healthy
-      networks:
-        - opa_backend
         
   streamer:
     build:
