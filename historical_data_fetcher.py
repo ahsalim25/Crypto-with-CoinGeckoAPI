@@ -1,5 +1,6 @@
 from pycoingecko import CoinGeckoAPI
 import pandas as pd
+import time
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from db_config import SessionLocal, Base, engine
@@ -64,26 +65,31 @@ def store_data_in_db(df: pd.DataFrame, db: Session):
 
 # --- MAIN EXECUTION BLOCK ---
 if __name__ == "__main__":
-    print(f"⏳ Historical range: {start_date} → {end_date}")
-    Base.metadata.create_all(engine)
+    while True:
+        end_date = datetime.today().strftime("%Y-%m-%d")
+        print(f"⏳ Historical range: {start_date} → {end_date}")
+        Base.metadata.create_all(engine)
 
-    combined_df = pd.DataFrame()
-    for symbol, coin_id in coins.items():
-        df = fetch_historical_data(coin_id, symbol)
-        combined_df = pd.concat([combined_df, df], ignore_index=True)
+        combined_df = pd.DataFrame()
+        for symbol, coin_id in coins.items():
+            df = fetch_historical_data(coin_id, symbol)
+            combined_df = pd.concat([combined_df, df], ignore_index=True)
 
     # 🧹 Clean-up
-    combined_df.sort_values("timestamp", inplace=True)
-    combined_df.drop_duplicates(subset=["timestamp", "coin_id"], inplace=True)
-    combined_df.to_csv(csv_backup_path, index=False)
-    print(f"🗃️ CSV backup saved to: {csv_backup_path}")
+        combined_df.sort_values("timestamp", inplace=True)
+        combined_df.drop_duplicates(subset=["timestamp", "coin_id"], inplace=True)
+        combined_df.to_csv(csv_backup_path, index=False)
+        print(f"🗃️ CSV backup saved to: {csv_backup_path}")
 
     # 💾 Store to DB
-    db = SessionLocal()
-    try:
-        store_data_in_db(combined_df, db)
-        with open("fetched.ok", "w") as f:
-            f.write(datetime.now(timezone.utc).isoformat())
-        print("🕒 fetched.ok updated.")
-    finally:
-        db.close()
+        db = SessionLocal()
+        try:
+            store_data_in_db(combined_df, db)
+            with open("fetched.ok", "w") as f:
+                f.write(datetime.now(timezone.utc).isoformat())
+            print("🕒 fetched.ok updated.")
+        finally:
+            db.close()
+
+        print("sleeping for 24 hours")
+        time.sleep(86400) # so we wait for 24 hours before repeating
