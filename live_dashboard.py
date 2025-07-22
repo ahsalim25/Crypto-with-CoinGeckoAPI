@@ -17,11 +17,13 @@ st.caption("Powered by OPA API + ML Engine + Fartso")
 # 🧼 Lift title closer to top
 st.markdown("""
     <style>
-    .block-container {
-        padding-top: 1rem;
+    h1 {
+        margin-top: 0.5rem;
+        margin-bottom: 0.25rem;
     }
     </style>
     """, unsafe_allow_html=True)
+
 # ----------------------
 # 🔧 CONFIG & CONSTANTS
 # ----------------------
@@ -154,6 +156,9 @@ if check_api_health():
     st.sidebar.success("🟢 API Connected")
 else:
     st.sidebar.error("🔴 API Connection Failed")
+    
+st.sidebar.markdown("---")
+
 
 # 📶 Pull Live Confidence Data
 scores = {}
@@ -226,6 +231,19 @@ if st.sidebar.button("🤖 Train Prediction Model"):
             st.sidebar.error("❌ Training failed!")
             st.sidebar.code(e.stderr or e.stdout or str(e), language="python")
 
+st.sidebar.markdown("---")
+
+# ----------------------
+# 🕒 Sidebar Footer
+# ----------------------
+from datetime import datetime, timezone
+
+with st.sidebar:
+    last_refresh = datetime.now(timezone.utc)
+    readable = last_refresh.strftime("%Y-%m-%d %H:%M:%S UTC")
+    st.caption(f"🔄 Dashboard refreshed at:<br>{readable}", unsafe_allow_html=True)
+
+    st_autorefresh(interval=30000, limit=None, key="refresh_key")
 
 # ----------------------
 # 💹 LIVE MARKET QUOTES
@@ -315,36 +333,3 @@ except KeyError:
 except Exception as e:
     st.error(f"Prediction fetch error: {e}")
 
-
-# ----------------------
-# 🕒 FOOTER
-# ----------------------
-from datetime import datetime, timezone
-
-def time_since(ts_string):
-    try:
-        ts = datetime.fromisoformat(ts_string)
-        now = datetime.now(timezone.utc)
-        if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
-        delta = now - ts
-        seconds = int(delta.total_seconds())
-        if seconds < 60:
-            return f"{seconds} seconds ago"
-        elif seconds < 3600:
-            return f"{seconds // 60} minutes ago"
-        elif seconds < 86400:
-            return f"{seconds // 3600} hours ago"
-        else:
-            return f"{seconds // 86400} days ago"
-    except Exception:
-        return "Invalid timestamp"
-
-# 🕒 Footer using API timestamp
-api_ts = data.get("timestamp")
-if api_ts:
-    st.caption(f"🕒 Last update: {time_since(api_ts)}")
-else:
-    st.caption("🕒 Last update unavailable")
-
-st_autorefresh(interval=30000, limit=None, key="refresh_key")

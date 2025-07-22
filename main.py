@@ -7,6 +7,7 @@ from models import StreamingData
 from auth import auth_router
 from ml_api import router as ml_router
 from inference import run_all_models
+from models import PredictionResponse
 
 app = FastAPI(title="Crypto Streaming & ML API 🚀")
 
@@ -33,7 +34,7 @@ def predict_all(features: Features = Body(...)):
     predictions = run_all_models(features.dict())
     return predictions
 
-@app.get("/predict/live")
+@app.get("/predict/live", response_model=PredictionResponse)
 def predict_live(db: Session = Depends(get_db)):
     coins = ["BTCUSDT", "ETHUSDT", "TRUMPUSDT"]
     features = {}
