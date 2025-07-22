@@ -42,3 +42,24 @@ class User(Base):
 
     def __repr__(self):
         return f"<User(id={self.id}, username='{self.username}')>"
+        
+from pydantic import BaseModel
+from datetime import datetime
+
+# ---- API Models ------
+class ModelPredictions(BaseModel):
+    btc_next_day_price: float
+    btc_direction: str
+    btc_confidence: float
+    eth_next_day_price: float
+    eth_direction: str
+    eth_confidence: float
+    trump_next_day_price: float
+    trump_direction: str
+    trump_confidence: float
+
+class PredictionResponse(BaseModel):
+    timestamp: datetime
+    features_used: dict
+    model_predictions: ModelPredictions
+
