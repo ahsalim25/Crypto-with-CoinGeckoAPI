@@ -97,22 +97,16 @@ FastAPI-powered interface for prediction, classification, user interaction, and 
 | `/`                          | GET    | Welcome message to verify server is online.                                 |
 | `/auth/register`             | POST   | Register a new user (`username`, `password`) via JSON payload.              |
 | `/auth/login`                | POST   | Authenticate user credentials and return access token.                      |
-| `/auth/validate`             | GET    | Validates session token and returns user information.                       |
 | `/crypto/{symbol}`           | GET    | Fetch latest price for `TRUMP`, `BTC`, or `ETH` from database.              |
 | `/predict`                   | POST   | Submit manual feature input for model-based price prediction.               |
 | `/predict/live`              | GET    | Auto-predict using latest TRUMP data (live inference).                      |
 | `/predict/btc`               | POST   | Predict BTC price using regression model.                                   |
 | `/predict/eth`               | POST   | Predict ETH price using regression model.                                   |
 | `/predict/trump`             | POST   | Predict TRUMP price via its regressor.                                      |
-| `/confidence/btc`            | POST   | Return BTC confidence score based on input features.                        |
-| `/confidence/eth`            | POST   | Return ETH confidence classification.                                       |
 | `/classify/trump`            | POST   | Classify TRUMP trend direction (Up/Down).                                   |
 | `/classify/btc`              | POST   | Classify BTC movement category.                                             |
 | `/classify/eth`              | POST   | Classify ETH trend pattern.                                                 |
-| `/status/models`             | GET    | View model metadata (version, availability, types).                         |
-| `/signal/latest`             | GET    | Get latest prediction + confidence scores across all assets.                |
-| `/metrics/volatility`        | GET    | Compute and return volatility metrics per coin.                             |
-| `/manual/update`             | POST   | Override latest prediction with manual input (admin-level).                 |
+
 
 > 📦 Responses are JSON-formatted. POST routes typically expect recent feature vectors as payload.
 
